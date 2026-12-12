@@ -43,9 +43,9 @@ export default function QuizPage() {
 
   if (!quiz) return <Navigate to={getCoursePath(courseId)} replace />
 
-  const answeredCount = quiz.questions.filter(
+  const answeredCount = quiz?.questions?.filter(
     (question) => selectedAnswers[question.id] !== undefined,
-  ).length
+  ).length ?? 0
   const isLearning = quizMode === quizModes.learning
 
   if (finished) {
@@ -62,7 +62,7 @@ export default function QuizPage() {
     }
     return <Navigate to={getCoursePath(courseId, 'results')} replace />
   }
-  if (!Number.isInteger(routeIndex) || routeIndex < 0 || routeIndex >= quiz.questions.length) {
+  if (!quiz?.questions || !Number.isInteger(routeIndex) || routeIndex < 0 || routeIndex >= quiz.questions.length) {
     return <Navigate to={getCoursePath(courseId, `quiz/${currentQuestionIndex + 1}`)} replace />
   }
 

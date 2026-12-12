@@ -1,4 +1,5 @@
 import { Navigate, useNavigate } from 'react-router-dom'
+import { useState, useEffect } from 'react'
 import Icon from '../../components/Icon.jsx'
 import {
   difficultyOptions,
@@ -56,7 +57,13 @@ function NumberStepper({ id, label, value, min, max, step, suffix, onChange }) {
 export default function PaperSetupPage() {
   const { state, dispatch } = useStudyroom()
   const navigate = useNavigate()
+  const [startError, setStartError] = useState('')
   const course = getCourse(state.courseId)
+
+  // Clear start error when user changes question count or duration
+  useEffect(() => {
+    setStartError('')
+  }, [questionCount, durationMinutes])
 
   if (!course) return <Navigate to="/" replace />
   if (state.selectedWeeks.length === 0) {
@@ -111,9 +118,10 @@ export default function PaperSetupPage() {
   const questionsPerWeek = countIsValid && !isAssignment ? count / weekCount : null
   const validDuration = durationOptions.includes(Number(durationMinutes))
 
-  const assignmentQuestionCounts = totalAssignmentQuestions > 15
-    ? [5, 10, 15, totalAssignmentQuestions]
-    : [5, 10, 15]
+  const baseAssignmentOptions = [5, 10, 15, 20, 30, 40, 50, 60]
+  const assignmentQuestionCounts = baseAssignmentOptions.filter(
+    (opt) => opt <= totalAssignmentQuestions,
+  )
 
   function onStart() {
     const finalCount = isAssignment
@@ -121,20 +129,45 @@ export default function PaperSetupPage() {
       : Number(questionCount)
     const finalDuration = Number(durationMinutes)
     const maxCount = getMaxTestQuestionCount(selectedWeeks, difficulty)
-    if (
-      (isAssignment && (
-        !Number.isInteger(finalCount) ||
-        finalCount <= 0 ||
-        finalCount > totalAssignmentQuestions
-      )) ||
-      (!isAssignment && (
-        !Number.isInteger(finalCount) ||
-        finalCount < selectedWeeks.length ||
-        finalCount > maxCount ||
-        finalCount % selectedWeeks.length !== 0
-      )) ||
-      !durationOptions.includes(finalDuration)
-    ) return
+
+    setStartError('')
+
+    if (!durationOptions.includes(finalDuration)) {
+      setStartError('Please select a valid time limit.')
+      return
+    }
+
+    if (isAssignment) {
+      if (!Number.isInteger(finalCount)) {
+        setStartError('Please enter a valid number of questions.')
+        return
+      }
+      if (finalCount <= 0) {
+        setStartError('Question count must be at least 1.')
+        return
+      }
+      if (finalCount > totalAssignmentQuestions) {
+        setStartError(`Only ${totalAssignmentQuestions} question${totalAssignmentQuestions !== 1 ? 's' : ''} available.`)
+        return
+      }
+    } else {
+      if (!Number.isInteger(finalCount)) {
+        setStartError('Please enter a valid number of questions.')
+        return
+      }
+      if (finalCount < selectedWeeks.length) {
+        setStartError(`Question count must be at least ${selectedWeeks.length} (one per selected week).`)
+        return
+      }
+      if (finalCount > maxCount) {
+        setStartError(`Maximum ${maxCount} question${maxCount !== 1 ? 's' : ''} available for selected weeks.`)
+        return
+      }
+      if (finalCount % selectedWeeks.length !== 0) {
+        setStartError(`Question count must be divisible by ${selectedWeeks.length} selected week${selectedWeeks.length !== 1 ? 's' : ''}.`)
+        return
+      }
+    }
 
     dispatch({
       type: 'start-quiz',
@@ -364,7 +397,7 @@ export default function PaperSetupPage() {
         {isAssignment && (
           <fieldset className="mt-6">
             <legend className="text-xs font-bold text-(--c-bdcbd5)">Number of questions</legend>
-            <div className={`mt-2 grid gap-2 ${totalAssignmentQuestions > 15 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'}`}>
+            <div className="mt-2 grid grid-cols-4 gap-2">
               {assignmentQuestionCounts.map((opt) => {
                 const isAllOption = opt === totalAssignmentQuestions && opt > 15
                 const active = Number(count) === opt
@@ -376,7 +409,7 @@ export default function PaperSetupPage() {
                     disabled={disabled}
                     onClick={() => dispatch({ type: 'set-question-count', count: opt })}
                     aria-pressed={active}
-                    className={`min-h-11 rounded-lg border px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--c-78a9c9) ${
+                    className={`min-h-9 rounded-lg border px-2 py-1 text-[10px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--c-78a9c9) ${
                       active
                         ? 'border-(--c-39708f) bg-(--c-24516d) text-white shadow-[0_4px_12px_rgba(0,0,0,0.2)]'
                         : 'border-(--c-354958) bg-(--c-202f3c) text-(--c-c3d0da) hover:border-(--c-52738a) hover:bg-(--c-293d4d) disabled:cursor-not-allowed disabled:opacity-40'
@@ -388,14 +421,43 @@ export default function PaperSetupPage() {
               })}
             </div>
             <p className="mt-2 text-[11px] leading-4 text-(--c-9aabba)">
-              Choose 5, 10, or 15 questions per test.
+              Choose from preset counts or type a custom number (max {totalAssignmentQuestions}).
             </p>
+            <div className="mt-3 flex items-center gap-2">
+              <label htmlFor="custom-question-count" className="text-[10px] font-bold text-(--c-bdcbd5)">
+                Custom count
+              </label>
+              <input
+                id="custom-question-count"
+                type="number"
+                defaultValue={String(questionCount ?? '')}
+                min={1}
+                max={totalAssignmentQuestions}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    const val = Number(event.target.value)
+                    if (Number.isInteger(val) && val >= 1 && val <= totalAssignmentQuestions) {
+                      dispatch({ type: 'set-question-count', count: val })
+                      event.target.blur()
+                    }
+                  }
+                }}
+                onBlur={(event) => {
+                  const val = Number(event.target.value)
+                  if (Number.isInteger(val) && val >= 1 && val <= totalAssignmentQuestions) {
+                    dispatch({ type: 'set-question-count', count: val })
+                  }
+                }}
+                className="flex-1 h-9 rounded-lg border border-(--c-354958) bg-(--c-202f3c) px-2.5 text-[11px] text-(--c-dce7ef) focus-within:border-(--c-6089a4)"
+              />
+              <span className="text-[10px] text-(--c-9aabba)">questions</span>
+            </div>
           </fieldset>
         )}
 
         <fieldset className={`${isAssignment ? 'mt-6' : 'mt-5'}`}>
           <legend className="text-xs font-bold text-(--c-bdcbd5)">Time limit</legend>
-          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="mt-2 grid grid-cols-4 gap-2">
             {durationOptions.map((minutes) => {
               const active = Number(durationMinutes) === minutes
               return (
@@ -404,7 +466,7 @@ export default function PaperSetupPage() {
                   type="button"
                   onClick={() => dispatch({ type: 'set-duration', minutes })}
                   aria-pressed={active}
-                  className={`min-h-11 rounded-lg border px-3 py-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--c-78a9c9) ${
+                  className={`min-h-9 rounded-lg border px-2 py-1 text-[10px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--c-78a9c9) ${
                     active
                       ? 'border-(--c-39708f) bg-(--c-24516d) text-white shadow-[0_4px_12px_rgba(0,0,0,0.2)]'
                       : 'border-(--c-354958) bg-(--c-202f3c) text-(--c-c3d0da) hover:border-(--c-52738a) hover:bg-(--c-293d4d)'
@@ -448,6 +510,11 @@ export default function PaperSetupPage() {
             Start test
             <Icon name="arrow" className="size-4.5" />
           </button>
+          {startError && (
+            <p className="mt-2 text-[11px] leading-4 text-(--c-e59a90)">
+              {startError}
+            </p>
+          )}
         </div>
       </section>
     </main>

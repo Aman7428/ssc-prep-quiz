@@ -1,48 +1,179 @@
 # NPTEL Studyroom
 
-A React and Vite practice app for the NPTEL course **Industry 4.0 and Industrial Internet of Things**. Choose one or more weeks, configure an Easy, Medium/Hard, or Mixed test, answer the full test before submitting, then review the score and explanations.
+**A focused, self-contained study platform for NPTEL learners.**
+
+[View Live Demo](https://umesh4ever.github.io/learning_nptel/#/)
+
+NPTEL Studyroom turns weekly course questions and assignment banks into a practical exam-preparation experience. It combines timed tests, difficulty-based practice, learning mode, explanations, study notes, saved progress, and offline access in one responsive web app.
+
+## Why I built it
+
+Preparing for NPTEL courses should not require switching between PDFs, scattered notes, and separate quiz websites. I built this project to create a faster, organized, and more consistent study workflow.
+
+The app lets a learner choose a course, select specific weeks, configure a test, attempt it under a timer, review every answer, and resume where they left off. Study content remains available without an account or backend.
+
+## Key features
+
+### Multiple study formats
+
+- **Assignment tests** for official week-wise question banks
+- **Practice quizzes** with Easy, Medium/Hard, and Mixed difficulty modes
+- **Learning mode** that reveals an answer and its explanation immediately
+- **Week-by-week notes** generated from course topics and explanations
+- **Year and session filters** for assignment courses where that data is available
+
+### Flexible test setup
+
+- Select one or more weeks
+- Choose a difficulty and question count
+- Set a timer from 5 minutes to 3 hours
+- Start a complete-paper test in one action
+- Balance mixed questions evenly across selected weeks
+
+### A useful results experience
+
+- Score, attempted, unanswered, correct, and incorrect summaries
+- Immediate feedback after submission
+- Review of selected answers and correct answers
+- Explanations for every reviewable question
+- Clear handling of unanswered questions and timed-out tests
+
+### Reliable local experience
+
+- Setup choices and active tests are saved in the browser
+- Reloading restores the current question and selected answers
+- The original deadline continues running after a reload
+- Answers and progress are kept locally, without an account
+- A production service worker caches the app shell for offline reopening
+- Desktop and mobile layouts use responsive, accessible controls
+
+## Courses included
+
+- Conservation Geography assignments
+- Industry 4.0 and Industrial IoT assignments
+- Industry 4.0 and Industrial IoT practice questions
+- Introduction to the Internet of Things practice questions
+
+Each course loads its own question data dynamically, keeping the experience organized and avoiding unnecessary data downloads.
+
+## What I developed
+
+This project was designed and implemented as a complete frontend application, including:
+
+- A multi-course React interface with hash-based routing
+- Dynamic, normalized JSON loaders for different course and assignment formats
+- Reusable test-generation logic with difficulty and week balancing
+- Local state persistence and robust quiz restoration
+- Deadline-based timers that continue correctly across page reloads
+- Practice and learning quiz behavior
+- Detailed results and answer-review screens
+- Week-based study notes
+- Static-site deployment support for GitHub Pages
+- A service worker for cached app assets and offline reopening
+
+The implementation prioritizes predictable behavior: test questions are validated before starting, saved state is checked before restoration, and unavailable or malformed saved quizzes are handled with clear recovery feedback.
+
+## Tech stack
+
+- **React 19**
+- **React Router 7**
+- **Vite 8**
+- **Tailwind CSS 4**
+- **JavaScript / ES modules**
+- **Browser Local Storage**
+- **Service Worker / Web App caching**
+- **GitHub Pages**
 
 ## Getting started
 
-```sh
+### Prerequisites
+
+- Node.js
+- npm
+
+### Run locally
+
+```bash
 npm install
 npm run dev
 ```
 
-Run a production build with `npm run build`, or lint the app with `npm run lint`.
+Open the local address printed by Vite.
 
-## Question data
+### Production build
 
-Place week files in `src/data` using the `weekN_questions.json` naming pattern. Each file should contain a `week` number and a `topics` array. A `topic_title` is optional; when omitted, the app uses the first topic's name as the week label. Each topic should have a `topic_name` and a `questions` array. Questions need a `difficulty` (`Easy` or `Medium/Hard`), `question`, `options`, `correct_answer`, and `justification`.
+```bash
+npm run build
+npm run preview
+```
 
-The app loads matching week files automatically and keeps questions in their original order. Test setup is a two-step flow: select one or more weeks, then set difficulty, total question count, and time limit. The total must divide evenly across the selected weeks, and the per-week count cannot exceed the availability in the least-populated selected week for that difficulty. Mixed tests balance Easy and Medium/Hard questions as evenly as possible, falling back to the available difficulty when one category runs short. Questions are selected in source order within each difficulty. The Complete paper shortcut selects every week and starts with one mixed question per week (12 total for the current course); its question-count input advances in 12-question steps. Other tests advance in steps equal to the number of selected weeks. The timer is selected in five-minute increments. Answers can be changed until submission; selecting an answer advances to the next question, while previous/next navigation remains available. Users may submit before answering every question; unanswered items count as incorrect and appear in results as not answered. Results also report attempted and unanswered totals. At timeout, answers are locked and the user can submit their current answers. During an active test the shared navbar, sidebar, and footer are hidden to keep attention on the test.
+### Lint
 
-## Progress and offline support
-
-Setup choices, the active test, answers, current question, and test deadline are saved locally in the browser. Reloading resumes the saved screen and an active timer continues against its original deadline. At timeout, the test remains available for manual submission. Clearing browser storage or using a different browser/device removes access to that local progress.
-
-The production app registers a service worker that caches the app shell and same-origin assets after the first online visit. This allows the app to reopen during a brief network interruption. The first visit still needs a connection so the app can be cached; deploy the site over HTTPS (or localhost) for service-worker support. Network interruptions do not affect saved answers; if a browser reloads while offline, the cached app shell is used.
-
-The app uses hash-based React Router routes for `#/setup/weeks`, `#/setup/paper`, `#/quiz/:questionNumber`, and `#/results`. Hash routing and Vite's relative asset base support static hosting on GitHub Pages, including repository subpaths. Quiz and setup screens are loaded on demand.
-
-## Publish on GitHub Pages
-
-The project is a static client-side app; it does not require a server, API keys, or secrets. The repository can be uploaded to GitHub, and GitHub Pages can host the built app:
-
-1. Push the source to a GitHub repository.
-2. In the repository, open **Settings → Pages** and choose **GitHub Actions** as the build and deployment source.
-3. Use a Pages workflow that installs dependencies with `npm ci`, runs `npm run build`, uploads the `dist` directory as the Pages artifact, and deploys it with the official Pages actions.
-
-Alternatively, build with `npm run build` and publish the contents of `dist` using any static host. Keep `node_modules` and `dist` out of source control (they are ignored). Saved tests and answers stay in the visitor's browser rather than being uploaded to a server. Service-worker/offline support requires HTTPS and only works after the first successful online visit.
+```bash
+npm run lint
+```
 
 ## Project structure
 
-- `src/App.jsx` mounts the route tree.
-- `src/app` contains the shared layout and route configuration.
-- `src/app/routes` contains the routed setup and error screens.
-- `src/features/studyroom` contains shared state management, context, and local persistence.
-- `src/data/courseData.js` loads week files and contains question-selection helpers.
-- `src/components` contains shared UI such as the sidebar and icons.
-- `src/features/setup` contains the week-selection and paper-setup steps.
-- `src/features/quiz` contains the quiz and results screens.
-- `public/sw.js` caches the production app shell and same-origin static assets.
+```text
+src/
+├── app/
+│   ├── routes/          # Course, setup, notes, and error routes
+│   └── router.jsx       # Application route configuration
+├── components/          # Shared navigation, layout, icons, and UI
+├── data/
+│   ├── courseData.js    # Course catalog, loaders, and test generation
+│   ├── assignments/     # Week-wise assignment question banks
+│   └── notes_based/     # Practice questions and study content
+├── features/
+│   ├── quiz/            # Quiz, timer, and results experiences
+│   ├── setup/           # Week selection and test configuration
+│   └── studyroom/       # Shared state and browser persistence
+├── App.jsx
+└── main.jsx
+
+public/
+└── sw.js                # Offline app-shell caching
+```
+
+## Deployment
+
+The project is a static client-side application, so it can be hosted without a server or API key.
+
+It is configured with a GitHub Pages base path and hash-based routing, making it suitable for repository subpath hosting. For a GitHub Pages deployment:
+
+1. Build the project with `npm run build`.
+2. Publish the generated `dist` folder.
+3. Enable GitHub Pages for the repository.
+4. Replace `YOUR_HOSTED_LINK_HERE` above with the final URL.
+
+The existing npm scripts also support deployment with:
+
+```bash
+npm run deploy
+```
+
+Service-worker features require HTTPS, or `localhost` for local development.
+
+## Engineering highlights
+
+- Normalizes different question formats into one consistent model
+- Dynamically imports course data only when that course is opened
+- Divides test questions across selected weeks while respecting available content
+- Restores active quizzes against their original start and deadline times
+- Keeps the app usable after interruptions through resilient local persistence
+- Uses route-based lazy loading to reduce the initial JavaScript payload
+- Separates routing, shared state, course data, setup flows, and quiz features
+
+## Future improvements
+
+- Add more NPTEL courses and richer course metadata
+- Add searchable questions and topics
+- Add analytics for progress across weeks
+- Export or print review sheets
+- Add automated tests for test generation and state restoration
+- Expand service-worker caching for more offline scenarios
+
+## Author
+
+Built by [Umesh](https://github.com/umesh4ever) — focused on building clear, practical, and reliable web experiences.
