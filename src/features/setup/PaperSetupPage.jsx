@@ -60,6 +60,8 @@ export default function PaperSetupPage() {
   const [startError, setStartError] = useState('')
   const course = getCourse(state.courseId)
 
+  const { selectedWeeks, difficulty, questionCount, durationMinutes, quizMode, quizYear, quizSession } = state
+
   // Clear start error when user changes question count or duration
   useEffect(() => {
     setStartError('')
@@ -70,7 +72,7 @@ export default function PaperSetupPage() {
     return <Navigate to={getCoursePath(state.courseId)} replace />
   }
 
-  const { selectedWeeks, difficulty, questionCount, durationMinutes, quizMode, quizYear, quizSession } = state
+  // const { selectedWeeks, difficulty, questionCount, durationMinutes, quizMode, quizYear, quizSession } = state
   const { isAssignment } = course
   const weekCount = selectedWeeks.length
 
